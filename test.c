@@ -949,6 +949,37 @@ static void test_reply_reader(void) {
     freeReplyObject(reply);
     redisReaderFree(reader);
 
+    test("Can parse negative RESP3 bignum: ");
+    reader = redisReaderCreate();
+    redisReaderFeed(reader,"(-3492890328409238509324850943850943825024385\r\n",47);
+    ret = redisReaderGetReply(reader,&reply);
+    test_cond(ret == REDIS_OK &&
+        ((redisReply*)reply)->type == REDIS_REPLY_BIGNUM &&
+        ((redisReply*)reply)->len == 44 &&
+        !strcmp(((redisReply*)reply)->str,"-3492890328409238509324850943850943825024385"));
+    freeReplyObject(reply);
+    redisReaderFree(reader);
+
+    test("Returns error on empty RESP3 bignum: ");
+    reader = redisReaderCreate();
+    redisReaderFeed(reader,"(\r\n",3);
+    ret = redisReaderGetReply(reader,&reply);
+    test_cond(ret == REDIS_ERR &&
+        reader->err == REDIS_ERR_PROTOCOL &&
+        strcasecmp(reader->errstr,"Bad bignum value") == 0);
+    freeReplyObject(reply);
+    redisReaderFree(reader);
+
+    test("Returns error on sign-only RESP3 bignum: ");
+    reader = redisReaderCreate();
+    redisReaderFeed(reader,"(-\r\n",4);
+    ret = redisReaderGetReply(reader,&reply);
+    test_cond(ret == REDIS_ERR &&
+        reader->err == REDIS_ERR_PROTOCOL &&
+        strcasecmp(reader->errstr,"Bad bignum value") == 0);
+    freeReplyObject(reply);
+    redisReaderFree(reader);
+
     test("Can parse RESP3 doubles in an array: ");
     reader = redisReaderCreate();
     redisReaderFeed(reader, "*1\r\n,3.14159265358979323846\r\n",29);
