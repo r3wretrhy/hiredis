@@ -399,6 +399,16 @@ static void test_format_commands(void) {
     test_cond(strncmp(sds_cmd,"*3\r\n$3\r\nSET\r\n$7\r\nfoo\0xxx\r\n$3\r\nbar\r\n",len) == 0 &&
         len == 4+4+(3+2)+4+(7+2)+4+(3+2));
     sdsfree(sds_cmd);
+
+    cmd = NULL;
+    test("Format command by passing negative argc: ");
+    len = redisFormatCommandArgv(&cmd,-1,argv,NULL);
+    test_cond(len == -1 && cmd == NULL);
+
+    sds_cmd = NULL;
+    test("Format command into sds by passing negative argc: ");
+    len = redisFormatSdsCommandArgv(&sds_cmd,-1,argv,NULL);
+    test_cond(len == -1 && sds_cmd == NULL);
 }
 
 static void test_append_formatted_commands(struct config config) {
