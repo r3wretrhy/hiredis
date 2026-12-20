@@ -597,8 +597,8 @@ long long redisFormatSdsCommandArgv(sds *target, int argc, const char **argv,
     unsigned long long totlen, len;
     int j;
 
-    /* Abort on a NULL target */
-    if (target == NULL)
+    /* Abort on a NULL target or negative argc */
+    if (target == NULL || argc < 0)
         return -1;
 
     /* Calculate our total size */
@@ -652,8 +652,8 @@ long long redisFormatCommandArgv(char **target, int argc, const char **argv, con
     size_t len, totlen;
     int j;
 
-    /* Abort on a NULL target */
-    if (target == NULL)
+    /* Abort on a NULL target or negative argc */
+    if (target == NULL || argc < 0)
         return -1;
 
     /* Calculate number of bytes needed for the command */
