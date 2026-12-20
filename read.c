@@ -612,6 +612,11 @@ static int processAggregateItem(redisReader *r) {
                 }
 
                 elements *= 2;
+                if (r->maxelements > 0 && elements > r->maxelements) {
+                    __redisReaderSetError(r,REDIS_ERR_PROTOCOL,
+                            "Multi-bulk length out of range");
+                    return REDIS_ERR;
+                }
             }
 
             if (r->fn && r->fn->createArray)

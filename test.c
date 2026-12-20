@@ -896,6 +896,34 @@ static void test_reply_reader(void) {
               strcasecmp(reader->errstr, "Multi-bulk length out of range") == 0);
     redisReaderFree(reader);
 
+    test("RESP3 MAP/ATTR enforces maxelements after doubling: ");
+    reader = redisReaderCreate();
+    reader->maxelements = 4;
+    redisReaderFeed(reader, "%3\r\n+a\r\n:1\r\n+b\r\n:2\r\n+c\r\n:3\r\n", 28);
+    ret = redisReaderGetReply(reader, &reply);
+    int map_rejected = (ret == REDIS_ERR &&
+                        strcasecmp(reader->errstr, "Multi-bulk length out of range") == 0);
+    redisReaderFree(reader);
+
+    reader = redisReaderCreate();
+    reader->maxelements = 4;
+    redisReaderFeed(reader, "|3\r\n+a\r\n:1\r\n+b\r\n:2\r\n+c\r\n:3\r\n", 28);
+    ret = redisReaderGetReply(reader, &reply);
+    int attr_rejected = (ret == REDIS_ERR &&
+                         strcasecmp(reader->errstr, "Multi-bulk length out of range") == 0);
+    redisReaderFree(reader);
+
+    reader = redisReaderCreate();
+    reader->maxelements = 4;
+    redisReaderFeed(reader, "%2\r\n+a\r\n:1\r\n+b\r\n:2\r\n", 20);
+    ret = redisReaderGetReply(reader, &reply);
+    int map_exact_ok = (ret == REDIS_OK && reply != NULL &&
+                        ((redisReply*)reply)->type == REDIS_REPLY_MAP &&
+                        ((redisReply*)reply)->elements == 4);
+    freeReplyObject(reply);
+    redisReaderFree(reader);
+    test_cond(map_rejected && attr_rejected && map_exact_ok);
+
     test("Can parse RESP3 attribute: ");
     reader = redisReaderCreate();
     redisReaderFeed(reader, "|2\r\n+foo\r\n:123\r\n+bar\r\n#t\r\n",26);
