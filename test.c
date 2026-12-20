@@ -365,6 +365,16 @@ static void test_format_commands(void) {
     len = redisFormatCommand(&cmd,"%-");
     test_cond(len == -1);
 
+    test("Format command with max-length printf format specifier: ");
+    len = redisFormatCommand(&cmd,"SET k %0000000000002d",42);
+    test_cond(len == 4+4+(3+2)+4+(1+2)+4+(2+2) &&
+        strncmp(cmd,"*3\r\n$3\r\nSET\r\n$1\r\nk\r\n$2\r\n42\r\n",len) == 0);
+    hi_free(cmd);
+
+    test("Format command with overlong printf format specifier: ");
+    len = redisFormatCommand(&cmd,"SET k %00000000000002d",42);
+    test_cond(len == -1);
+
     const char *argv[3];
     argv[0] = "SET";
     argv[1] = "foo\0xxx";
